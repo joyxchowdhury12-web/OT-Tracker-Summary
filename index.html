@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171126">
+<meta name="description" content="Offline attendance, overtime and salary tracker">
+<link rel="manifest" href="manifest.json">
+<title>OT Tracker & Summary</title>
+<style>
+:root{--bg:#100d18;--panel:#1b1627;--panel2:#241d34;--line:#382d4d;--text:#f6f1ff;--muted:#b8accb;--purple:#a78bfa;--purple2:#7c3aed;--green:#4ade80;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(150deg,#100d18,#171126 55%,#100d18);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:22px max(18px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);background:#171126dd;position:sticky;top:0;z-index:3;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#c4b5fd,#7c3aed);display:grid;place-items:center;color:#160d2b;font-weight:900;font-size:20px}.brand h1{font-size:19px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:22px auto;padding:0 16px 60px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:16px}.tabs{display:flex;gap:7px;flex-wrap:wrap}.tab,button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px;border-radius:11px;cursor:pointer;font:inherit}.tab.active,button.primary{background:var(--purple2);border-color:var(--purple2);color:white}.tab:hover,button:hover{filter:brightness(1.12)}button.danger{border-color:#713044;color:#fecdd3}button.small{padding:7px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:linear-gradient(145deg,var(--panel),#191424);border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:13px;box-shadow:0 10px 30px #0002}.metric span{color:var(--muted);font-size:13px}.metric strong{display:block;font-size:25px;margin-top:8px;letter-spacing:.2px}.metric small{color:var(--muted)}
+h2{font-size:18px;margin:0 0 15px}h3{font-size:15px;margin:0 0 12px;color:#e9ddff}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:13px;color:var(--muted)}input,select,textarea{width:100%;background:#110d1b;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);font:inherit;min-width:0}input:focus,select:focus,textarea:focus{outline:2px solid #8b5cf6;border-color:transparent}.actions{display:flex;gap:8px;flex-wrap:wrap}.muted{color:var(--muted)}.hidden{display:none!important}.notice{padding:11px 13px;border-radius:11px;background:#2b2140;color:#d9c9ff;font-size:13px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}td{color:#eee8f8}.table-wrap{overflow:auto}
+.pill{display:inline-block;background:#33264b;color:#d8c8ff;padding:4px 8px;border-radius:20px;font-size:12px}.section-title{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}.toolbar{align-items:flex-start}.metric strong{font-size:21px}header{padding:15px 16px}}
+@media print{body{background:white;color:#111}.card{background:white;border:1px solid #ccc;color:#111;box-shadow:none}.tabs,.toolbar button,.no-print,header{display:none!important}main{margin:0;max-width:none}th,td{color:#111;border-color:#ccc}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">OT</div><div><h1>OT Tracker & Summary</h1><p id="subtitle">Attendance • Overtime • Salary</p></div></div></header>
+<main>
+<div class="toolbar no-print">
+ <div class="tabs">
+  <button class="tab active" data-page="home" data-en="Dashboard" data-bn="ড্যাশবোর্ড">Dashboard</button>
+  <button class="tab" data-page="attendance" data-en="Attendance" data-bn="হাজিরা">Attendance</button>
+  <button class="tab" data-page="summary" data-en="Summary" data-bn="সারাংশ">Summary</button>
+  <button class="tab" data-page="profile" data-en="Profile & Factory" data-bn="প্রোফাইল ও ফ্যাক্টরি">Profile & Factory</button>
+  <button class="tab" data-page="settings" data-en="Settings" data-bn="সেটিংস">Settings</button>
+ </div>
+ <select id="language" aria-label="Language" style="width:auto"><option value="en">English</option><option value="bn">বাংলা</option></select>
+</div>
+
+<section id="page-home">
+ <div class="grid">
+  <div class="card metric"><span data-en="Monthly salary" data-bn="মাসিক বেতন">Monthly salary</span><strong id="mSalary">৳0</strong><small data-en="Manual setting" data-bn="নিজে সেট করুন">Manual setting</small></div>
+  <div class="card metric"><span data-en="OT this month" data-bn="এই মাসের ওটি">OT this month</span><strong id="mOt">0h</strong><small id="mOtPay">৳0 OT pay</small></div>
+  <div class="card metric"><span data-en="Estimated total" data-bn="আনুমানিক মোট">Estimated total</span><strong id="mTotal">৳0</strong><small data-en="Salary + OT" data-bn="বেতন + ওটি">Salary + OT</small></div>
+  <div class="card metric"><span data-en="Present days" data-bn="উপস্থিতি">Present days</span><strong id="mDays">0</strong><small data-en="This month" data-bn="এই মাসে">This month</small></div>
+ </div>
+ <div class="card">
+  <div class="section-title"><h2 data-en="Today's attendance" data-bn="আজকের হাজিরা">Today's attendance</h2><span class="pill" id="todayDate"></span></div>
+  <div class="row">
+   <div><div class="field"><label data-en="Clock in" data-bn="অফিসে প্রবেশ">Clock in</label><input id="quickIn" type="time"></div><button class="primary" id="clockIn" data-en="Clock IN now" data-bn="এখন IN করুন">Clock IN now</button></div>
+   <div><div class="field"><label data-en="Clock out" data-bn="অফিস থেকে বের হওয়া">Clock out</label><input id="quickOut" type="time"></div><button id="clockOut" data-en="Clock OUT now" data-bn="এখন OUT করুন">Clock OUT now</button></div>
+  </div>
+  <div class="notice" id="todayStatus">No attendance recorded today.</div>
+  <div class="actions"><button class="small" id="editToday" data-en="Edit today's record" data-bn="আজকের রেকর্ড সম্পাদনা">Edit today's record</button></div>
+ </div>
+ <div class="card"><h2 data-en="Quick information" data-bn="দ্রুত তথ্য">Quick information</h2><p id="quickProfile" class="muted">Add your employee and factory details in Profile & Factory.</p></div>
+</section>
+
+<section id="page-attendance" class="hidden">
+ <div class="card">
+  <h2 data-en="Add / edit attendance" data-bn="হাজিরা যোগ / সম্পাদনা">Add / edit attendance</h2>
+  <input type="hidden" id="editId">
+  <div class="row">
+   <div class="field"><label data-en="Date" data-bn="তারিখ">Date</label><input id="aDate" type="date"></div>
+   <div class="field"><label data-en="Status" data-bn="অবস্থা">Status</label><select id="aStatus"><option value="Present">Present</option><option value="Leave">Leave</option><option value="Absent">Absent</option><option value="Holiday">Holiday</option></select></div>
+   <div class="field"><label data-en="IN time" data-bn="IN সময়">IN time</label><input id="aIn" type="time"></div>
+   <div class="field"><label data-en="OUT time" data-bn="OUT সময়">OUT time</label><input id="aOut" type="time"></div>
+   <div class="field"><label data-en="OT hours (manual override, optional)" data-bn="ওটি ঘণ্টা (নিজে দিলে)">OT hours (manual override, optional)</label><input id="aManualOt" type="number" min="0" step=".25" placeholder="e.g. 2.5"></div>
+   <div class="field"><label data-en="OT calculation method" data-bn="ওটি হিসাবের নিয়ম">OT calculation method</label><select id="aMethod"><option value="finish">After scheduled finish time</option><option value="eight">After 8 working hours</option><option value="manual">Manual OT hours only</option></select></div>
+  </div>
+  <div class="field"><label data-en="Notes" data-bn="নোট">Notes</label><input id="aNotes" placeholder="Optional"></div>
+  <div class="actions"><button class="primary" id="saveAttendance" data-en="Save attendance" data-bn="হাজিরা সংরক্ষণ">Save attendance</button><button id="clearAttendance" data-en="Clear" data-bn="মুছুন">Clear</button></div>
+  <div class="notice" data-en="OT hours are calculated from your configured work schedule, or use manual OT hours to override the calculation for a day." data-bn="সেটিংসে দেওয়া সময় অনুযায়ী ওটি হিসাব হবে। চাইলে প্রতিদিন নিজে ওটি ঘণ্টা লিখে দিতে পারবেন।">OT hours are calculated from your configured work schedule, or use manual OT hours to override the calculation for a day.</div>
+ </div>
+ <div class="card"><div class="section-title"><h2 data-en="Attendance history" data-bn="হাজিরার ইতিহাস">Attendance history</h2><input id="monthFilter" type="month" style="max-width:170px"></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>IN</th><th>OUT</th><th>Hours</th><th>OT</th><th>OT pay</th><th>Actions</th></tr></thead><tbody id="attendanceRows"></tbody></table></div></div>
+</section>
+
+<section id="page-summary" class="hidden">
+ <div class="card">
+  <div class="section-title"><h2 data-en="Monthly summary" data-bn="মাসিক সারাংশ">Monthly summary</h2><input id="summaryMonth" type="month" style="max-width:170px"></div>
+  <div class="grid">
+   <div class="metric"><span data-en="Present days" data-bn="উপস্থিতি">Present days</span><strong id="sDays">0</strong></div>
+   <div class="metric"><span data-en="Worked hours" data-bn="কাজের ঘণ্টা">Worked hours</span><strong id="sHours">0</strong></div>
+   <div class="metric"><span data-en="Total OT" data-bn="মোট ওটি">Total OT</span><strong id="sOt">0</strong></div>
+   <div class="metric"><span data-en="OT earnings" data-bn="ওটি আয়">OT earnings</span><strong id="sPay">৳0</strong></div>
+  </div>
+  <hr style="border-color:var(--line);margin:18px 0">
+  <div class="row"><div><span class="muted" data-en="Monthly salary" data-bn="মাসিক বেতন">Monthly salary</span><h2 id="sSalary">৳0</h2></div><div><span class="muted" data-en="Estimated salary + OT" data-bn="আনুমানিক বেতন + ওটি">Estimated salary + OT</span><h2 id="sTotal">৳0</h2></div></div>
+  <div class="actions no-print"><button class="primary" id="printReport" data-en="Print / Save PDF" data-bn="প্রিন্ট / PDF সেভ">Print / Save PDF</button><button id="exportCsv" data-en="Export CSV" data-bn="CSV এক্সপোর্ট">Export CSV</button></div>
+ </div>
+ <div class="card"><h2 data-en="Monthly records" data-bn="মাসের রেকর্ড">Monthly records</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>IN</th><th>OUT</th><th>OT</th><th>OT pay</th></tr></thead><tbody id="summaryRows"></tbody></table></div></div>
+</section>
+
+<section id="page-profile" class="hidden">
+ <div class="card"><h2 data-en="Employee profile" data-bn="কর্মচারীর প্রোফাইল">Employee profile</h2>
+  <div class="row">
+   <div class="field"><label data-en="Employee name (ID card)" data-bn="আইডি কার্ডের নাম">Employee name (ID card)</label><input id="pName"></div>
+   <div class="field"><label data-en="Employee ID / card number" data-bn="আইডি / কার্ড নম্বর">Employee ID / card number</label><input id="pId"></div>
+   <div class="field"><label data-en="Designation / পদবি" data-bn="পদবি">Designation / পদবি</label><input id="pDesignation"></div>
+   <div class="field"><label data-en="Department" data-bn="বিভাগ">Department</label><input id="pDepartment"></div>
+   <div class="field"><label data-en="Section" data-bn="সেকশন">Section</label><input id="pSection"></div>
+   <div class="field"><label data-en="Joining date" data-bn="যোগদানের তারিখ">Joining date</label><input id="pJoining" type="date"></div>
+   <div class="field"><label data-en="Phone (optional)" data-bn="ফোন (ঐচ্ছিক)">Phone (optional)</label><input id="pPhone" type="tel"></div>
+  </div>
+ </div>
+ <div class="card"><h2 data-en="Factory information" data-bn="ফ্যাক্টরির তথ্য">Factory information</h2><div class="row">
+  <div class="field"><label data-en="Factory name" data-bn="ফ্যাক্টরির নাম">Factory name</label><input id="fName"></div>
+  <div class="field"><label data-en="Factory address" data-bn="ফ্যাক্টরির ঠিকানা">Factory address</label><input id="fAddress"></div>
+ </div><button class="primary" id="saveProfile" data-en="Save profile" data-bn="প্রোফাইল সংরক্ষণ">Save profile</button></div>
+</section>
+
+<section id="page-settings" class="hidden">
+ <div class="card"><h2 data-en="Salary & OT settings" data-bn="বেতন ও ওটি সেটিংস">Salary & OT settings</h2><div class="row">
+  <div class="field"><label data-en="Monthly salary (BDT)" data-bn="মাসিক বেতন (টাকা)">Monthly salary (BDT)</label><input id="setSalary" type="number" min="0" step=".01"></div>
+  <div class="field"><label data-en="OT rate per hour (BDT)" data-bn="প্রতি ঘণ্টা ওটি রেট (টাকা)">OT rate per hour (BDT)</label><input id="setRate" type="number" min="0" step=".01"></div>
+  <div class="field"><label data-en="Office start time" data-bn="অফিস শুরুর সময়">Office start time</label><input id="setStart" type="time"></div>
+  <div class="field"><label data-en="Scheduled finish time" data-bn="অফিস শেষের সময়">Scheduled finish time</label><input id="setFinish" type="time"></div>
+  <div class="field"><label data-en="Unpaid break (minutes)" data-bn="বিরতি (মিনিট)">Unpaid break (minutes)</label><input id="setBreak" type="number" min="0" step="5"></div>
+  <div class="field"><label data-en="Weekly holiday" data-bn="সাপ্তাহিক ছুটি">Weekly holiday</label><select id="setHoliday"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></div>
+ </div><button class="primary" id="saveSettings" data-en="Save settings" data-bn="সেটিংস সংরক্ষণ">Save settings</button><div class="notice" data-en="The app estimates salary as monthly salary + recorded OT earnings. Confirm your factory's payroll rules before relying on the estimate." data-bn="অ্যাপটি মাসিক বেতন + রেকর্ড করা ওটি আয় যোগ করে আনুমানিক হিসাব দেখায়। আপনার ফ্যাক্টরির পে-রোল নিয়ম মিলিয়ে নেবেন।">The app estimates salary as monthly salary + recorded OT earnings. Confirm your factory's payroll rules before relying on the estimate.</div></div>
+ <div class="card"><h2 data-en="Backup & data" data-bn="ব্যাকআপ ও ডেটা">Backup & data</h2><p class="muted" data-en="Your records are stored in this browser on this device. Export a backup regularly. Clearing browser data may erase records." data-bn="আপনার তথ্য এই ডিভাইসের ব্রাউজারে থাকে। নিয়মিত ব্যাকআপ নিন। ব্রাউজারের ডেটা মুছে ফেললে তথ্য হারাতে পারে।">Your records are stored in this browser on this device. Export a backup regularly. Clearing browser data may erase records.</p><div class="actions"><button id="backup">Download backup</button><label class="tab" for="restoreFile">Restore backup</label><input id="restoreFile" type="file" accept="application/json" hidden><button class="danger" id="clearAll">Delete all app data</button></div></div>
+</section>
+</main>
+<footer>OT Tracker & Summary • Offline-first • Your data stays on this device</footer>
+<script>
+const KEY='ot_tracker_summary_v1';
+const defaults={settings:{salary:0,rate:0,start:'08:00',finish:'17:00',breakMins:60,holiday:5},profile:{},records:[],language:'en'};
+let db=load();
+function load(){try{return {...structuredClone(defaults),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(defaults)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+const money=n=>'৳'+Number(n||0).toLocaleString('en-BD',{maximumFractionDigits:2});
+const mins=t=>{if(!t)return null;let [h,m]=t.split(':').map(Number);return h*60+m};
+const fmt=n=>(Math.round((n||0)*100)/100).toString();
+function calc(r){
+ let worked=0,ot=0;
+ if(r.inTime&&r.outTime){let a=mins(r.inTime),b=mins(r.outTime);if(b<a)b+=1440;worked=Math.max(0,b-a-(Number(db.settings.breakMins)||0))/60;
+  if(r.manualOt!==''&&r.manualOt!==null&&r.manualOt!==undefined)ot=Math.max(0,Number(r.manualOt)||0);
+  else if(r.method==='manual')ot=0;
+  else if(r.method==='eight')ot=Math.max(0,worked-8);
+  else {let finish=mins(db.settings.finish);let out=b;let start=mins(db.settings.start);if(finish<start)finish+=1440;ot=Math.max(0,out-Math.max(finish,a))/60;}
+ } else if(r.manualOt!==''&&r.manualOt!==null&&r.manualOt!==undefined)ot=Math.max(0,Number(r.manualOt)||0);
+ return {worked,ot,pay:ot*(Number(db.settings.rate)||0)};
+}
+function currentMonthRecords(m){return db.records.filter(r=>r.date&&r.date.startsWith(m)).sort((a,b)=>a.date.localeCompare(b.date))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ const m=monthNow(),rs=currentMonthRecords(m),sum=rs.reduce((a,r)=>{let c=calc(r);a.ot+=c.ot;a.pay+=c.pay;a.hours+=c.worked;if(r.status==='Present')a.days++;return a},{ot:0,pay:0,hours:0,days:0});
+ $('mSalary').textContent=money(db.settings.salary);$('mOt').textContent=fmt(sum.ot)+'h';$('mOtPay').textContent=money(sum.pay)+' OT pay';$('mTotal').textContent=money(Number(db.settings.salary)+sum.pay);$('mDays').textContent=sum.days;
+ $('todayDate').textContent=today();let tr=db.records.find(r=>r.date===today());$('todayStatus').textContent=tr?`IN: ${tr.inTime||'—'} • OUT: ${tr.outTime||'—'} • OT: ${fmt(calc(tr).ot)}h`:'No attendance recorded today.';
+ $('quickProfile').textContent=[db.profile.name,db.profile.designation,db.profile.factory].filter(Boolean).join(' • ')||'Add your employee and factory details in Profile & Factory.';
+ const filter=$('monthFilter').value||m;const filtered=currentMonthRecords(filter);
+ $('attendanceRows').innerHTML=filtered.map(r=>{let c=calc(r);return `<tr><td>${r.date}</td><td>${esc(r.status)}</td><td>${r.inTime||'—'}</td><td>${r.outTime||'—'}</td><td>${fmt(c.worked)}</td><td>${fmt(c.ot)}</td><td>${money(c.pay)}</td><td><button class="small" onclick="editRecord('${r.id}')">Edit</button> <button class="small danger" onclick="deleteRecord('${r.id}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="8">No records for this month.</td></tr>';
+ const sm=$('summaryMonth').value||m,srs=currentMonthRecords(sm);let ss=srs.reduce((a,r)=>{let c=calc(r);a.ot+=c.ot;a.pay+=c.pay;a.hours+=c.worked;if(r.status==='Present')a.days++;return a},{ot:0,pay:0,hours:0,days:0});
+ $('sDays').textContent=ss.days;$('sHours').textContent=fmt(ss.hours);$('sOt').textContent=fmt(ss.ot)+'h';$('sPay').textContent=money(ss.pay);$('sSalary').textContent=money(db.settings.salary);$('sTotal').textContent=money(Number(db.settings.salary)+ss.pay);
+ $('summaryRows').innerHTML=srs.map(r=>{let c=calc(r);return `<tr><td>${r.date}</td><td>${esc(r.status)}</td><td>${r.inTime||'—'}</td><td>${r.outTime||'—'}</td><td>${fmt(c.ot)}</td><td>${money(c.pay)}</td></tr>`}).join('')||'<tr><td colspan="6">No records.</td></tr>';
+}
+function showPage(p){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='page-'+p));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===p));}
+document.querySelectorAll('.tab[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function setLanguage(lang){db.language=lang;document.documentElement.lang=lang;document.querySelectorAll('[data-en]').forEach(el=>el.textContent=el.dataset[lang]||el.dataset.en);saveWithoutRender()}
+function saveWithoutRender(){localStorage.setItem(KEY,JSON.stringify(db))}
+$('language').value=db.language||'en';$('language').addEventListener('change',e=>setLanguage(e.target.value));
+function fillSettings(){let s=db.settings;$('setSalary').value=s.salary;$('setRate').value=s.rate;$('setStart').value=s.start;$('setFinish').value=s.finish;$('setBreak').value=s.breakMins;$('setHoliday').value=s.holiday;
+ let p=db.profile;$('pName').value=p.name||'';$('pId').value=p.id||'';$('pDesignation').value=p.designation||'';$('pDepartment').value=p.department||'';$('pSection').value=p.section||'';$('pJoining').value=p.joining||'';$('pPhone').value=p.phone||'';$('fName').value=p.factory||'';$('fAddress').value=p.address||'';}
+$('saveSettings').onclick=()=>{db.settings={salary:+$('setSalary').value||0,rate:+$('setRate').value||0,start:$('setStart').value||'08:00',finish:$('setFinish').value||'17:00',breakMins:+$('setBreak').value||0,holiday:+$('setHoliday').value};save();alert('Settings saved.')};
+$('saveProfile').onclick=()=>{db.profile={name:$('pName').value,id:$('pId').value,designation:$('pDesignation').value,department:$('pDepartment').value,section:$('pSection').value,joining:$('pJoining').value,phone:$('pPhone').value,factory:$('fName').value,address:$('fAddress').value};save();alert('Profile saved.')};
+function clearForm(){$('editId').value='';$('aDate').value=today();$('aStatus').value='Present';$('aIn').value='';$('aOut').value='';$('aManualOt').value='';$('aMethod').value='finish';$('aNotes').value='';}
+$('clearAttendance').onclick=clearForm;
+$('saveAttendance').onclick=()=>{let date=$('aDate').value;if(!date){alert('Choose a date.');return}let id=$('editId').value||crypto.randomUUID();let r={id,date,status:$('aStatus').value,inTime:$('aIn').value,outTime:$('aOut').value,manualOt:$('aManualOt').value,method:$('aMethod').value,notes:$('aNotes').value};let i=db.records.findIndex(x=>x.id===id||x.date===date);if(i>=0)db.records[i]=r;else db.records.push(r);save();clearForm();alert('Attendance saved.')};
+window.editRecord=id=>{let r=db.records.find(x=>x.id===id);if(!r)return;$('editId').value=r.id;$('aDate').value=r.date;$('aStatus').value=r.status;$('aIn').value=r.inTime;$('aOut').value=r.outTime;$('aManualOt').value=r.manualOt??'';$('aMethod').value=r.method||'finish';$('aNotes').value=r.notes||'';showPage('attendance');window.scrollTo(0,0)};
+window.deleteRecord=id=>{if(confirm('Delete this attendance record?')){db.records=db.records.filter(r=>r.id!==id);save()}};
+$('clockIn').onclick=()=>{let t=new Date().toTimeString().slice(0,5);$('quickIn').value=t;let r=db.records.find(x=>x.date===today())||{id:crypto.randomUUID(),date:today(),status:'Present',inTime:'',outTime:'',manualOt:'',method:'finish'};r.inTime=t;r.status='Present';upsert(r)};
+$('clockOut').onclick=()=>{let t=new Date().toTimeString().slice(0,5);$('quickOut').value=t;let r=db.records.find(x=>x.date===today())||{id:crypto.randomUUID(),date:today(),status:'Present',inTime:'',outTime:'',manualOt:'',method:'finish'};r.outTime=t;r.status='Present';upsert(r)};
+function upsert(r){let i=db.records.findIndex(x=>x.date===r.date);if(i>=0)db.records[i]=r;else db.records.push(r);save()}
+$('editToday').onclick=()=>{let r=db.records.find(x=>x.date===today());if(r)editRecord(r.id);else{clearForm();$('aDate').value=today();showPage('attendance')}};
+$('monthFilter').value=monthNow();$('summaryMonth').value=monthNow();$('monthFilter').onchange=render;$('summaryMonth').onchange=render;
+$('printReport').onclick=()=>window.print();
+$('exportCsv').onclick=()=>{let m=$('summaryMonth').value,rs=currentMonthRecords(m);let lines=[['Date','Status','IN','OUT','Worked hours','OT hours','OT pay'],...rs.map(r=>{let c=calc(r);return[r.date,r.status,r.inTime,r.outTime,fmt(c.worked),fmt(c.ot),c.pay.toFixed(2)]})];let csv=lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),`ot-summary-${m}.csv`)};
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
+$('backup').onclick=()=>download(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),'ot-tracker-backup.json');
+$('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!data.settings||!Array.isArray(data.records))throw Error();db=data;save();fillSettings();alert('Backup restored.')}catch(err){alert('Invalid backup file.')}e.target.value=''};
+$('clearAll').onclick=()=>{if(confirm('Permanently delete all app data from this browser? Export a backup first.')){localStorage.removeItem(KEY);db=structuredClone(defaults);fillSettings();clearForm();save()}};
+fillSettings();clearForm();setLanguage(db.language||'en');render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>

@@ -1,0 +1,17 @@
+{
+  "name": "OT Tracker & Summary",
+  "short_name": "OT Tracker",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100d18",
+  "theme_color": "#171126",
+  "description": "Offline attendance, overtime and salary tracker",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
